@@ -204,6 +204,19 @@ export function applySettings(map, entry) {
   } else if (k === 'line') {
     setP(map, key + ':line', 'line-color', ce);
     setP(map, key + ':line', 'line-width', ['interpolate', ['linear'], ['zoom'], 9, st.lineWidth * 0.7, 16, st.lineWidth * 1.8]);
+    // style.hide_above_zoom (layers.yaml): a line the basemap also draws (highways, rail) fades out from one
+    // zoom level below it to one above, then stops drawing, so it does not sit on the basemap's own roads
+    const hz = Number(s(meta).hide_above_zoom);
+    if (hz > 0) {
+      const fade = ['interpolate', ['linear'], ['zoom'], hz - 1, o, hz + 1, 0];
+      setP(map, key + ':line', 'line-opacity', fade);
+      for (const id of [key + ':line', key + ':label']) if (map.getLayer(id)) map.setLayerZoomRange(id, 0, hz + 1);
+      const lf = st.labelField;
+      setL(map, key + ':label', 'text-field', lf ? ['to-string', ['get', lf]] : '');
+      setL(map, key + ':label', 'visibility', lf && vis === 'visible' ? 'visible' : 'none');
+      setP(map, key + ':label', 'text-opacity', fade);
+      return;
+    }
     setP(map, key + ':line', 'line-opacity', o);
   } else {
     const r = entry.icon ? 8 : 4 + st.lineWidth;
