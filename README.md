@@ -8,7 +8,7 @@ open data straight from where it is published. Live at
 ## Where the data comes from
 
 The viewer has no data of its own and no server. Everything follows the open data
-scheme ([SCHEME.md in the data repo](https://github.com/hulf-observatory/data/blob/main/SCHEME.md)):
+scheme:
 
 | | URL | Holds |
 |---|---|---|
