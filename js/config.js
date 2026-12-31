@@ -6,10 +6,13 @@
 // For local testing the base can be overridden, in this order:
 //   ?data=<url or path>      e.g. ?data=check/fixture/  (relative to the page)
 //   window.DATA_BASE = '…'   set in a <script> before js/main.js runs
+// ?data= works only when the page is opened on this computer. On the live site it is ignored, so a shared
+// link cannot make the viewer show someone else's catalogue under our name.
 export const DEFAULT_DATA_BASE = 'https://hyderabad.urbanobservatory.in/data/';
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 function pickBase() {
-  let b = new URLSearchParams(location.search).get('data') || window.DATA_BASE || DEFAULT_DATA_BASE;
+  let b = (LOCAL && new URLSearchParams(location.search).get('data')) || window.DATA_BASE || DEFAULT_DATA_BASE;
   try { b = new URL(b, location.href).href; } catch { b = DEFAULT_DATA_BASE; }
   return b.endsWith('/') ? b : b + '/';
 }
