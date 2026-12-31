@@ -158,7 +158,7 @@ the companion tiles from their `tile_url` template on W, decodes via
 **Year range filter** (`js/yearslider.js`): a `yearfilter://<companion>/<lo>-<hi>/<palette>/{z}/{x}/{y}`
 MapLibre protocol re-colours each decoded tile (lo ≤ first-built-year ≤ hi gets that
 year's ramp colour, the rest transparent). Two keyboard-accessible handles on the
-gradient bar; ▶ sweeps hi to 2023; Esc stops. Tiles are re-coloured from the LRU, never
+gradient bar; ▶ sweeps hi to 2026; Esc stops. Tiles are re-coloured from the LRU, never
 refetched. Palettes (`PALETTES`): Viridis from the baked legend, Magma, warm, cool,
 Cividis. At the full range the original display layer shows.
 

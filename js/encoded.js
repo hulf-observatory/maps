@@ -1,7 +1,7 @@
 // Encoded data companions. Two published layers carry pixel-encoded data twins
 // (display: false in layers.json, so they never appear in the library):
 //
-//   builtup_first_year    -> builtup_first_year_encoded     (R>=5 -> year = R+1980; A=0 never built)
+//   builtup_first_year    -> builtup_first_year_encoded     (R>=5 -> year = R+1980, 1985-2026; A=0 never built)
 //   buildings_height_2023 -> buildings_height_2023_encoded  (height_dm = R*256+G; A=0 no building)
 //
 // This module is the one place that fetches and decodes those PNG tiles: an LRU
@@ -110,7 +110,10 @@ export async function samplePixel(meta, lng, lat, mapZoom) {
 //
 // Defensive decode: A=0 never built; R>=5 -> year = R+1980; 0<R<5 should not occur
 // any more (the old R==1 class) and is treated as 2015.
-const legendLuts = new Map(); // companionId -> Uint8Array(39*3) from the baked legend
+// Years the ramp covers: 1985 (or earlier) to 2026. N_YEARS entries per LUT.
+export const MIN_YEAR = 1985, MAX_YEAR = 2026;
+const N_YEARS = MAX_YEAR - MIN_YEAR + 1;
+const legendLuts = new Map(); // companionId -> Uint8Array(N_YEARS*3) from the baked legend
 const metas = new Map();      // companionId -> layers.json entry
 
 // Built-in ramps (anchor stops, low year -> high year). 'viridis' doubles as the
@@ -125,9 +128,9 @@ export const PALETTES = {
 };
 function hex(c) { const h = c.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
 function lutFromStops(stops) {
-  const lut = new Uint8Array(39 * 3);
-  for (let i = 0; i < 39; i++) {
-    const p = (i / 38) * (stops.length - 1);
+  const lut = new Uint8Array(N_YEARS * 3);
+  for (let i = 0; i < N_YEARS; i++) {
+    const p = (i / (N_YEARS - 1)) * (stops.length - 1);
     const j = Math.min(stops.length - 2, Math.floor(p)), f = p - j;
     const a = hex(stops[j]), b = hex(stops[j + 1]);
     for (let k = 0; k < 3; k++) lut[i * 3 + k] = Math.round(a[k] + (b[k] - a[k]) * f);
@@ -150,24 +153,24 @@ export function registerYearLayer(companionMeta, legendDef) {
   metas.set(companionMeta.id, companionMeta);
   const stops = legendDef && Array.isArray(legendDef.stops) ? legendDef.stops.filter((s) => s && s.year && s.color) : [];
   if (stops.length) {
-    const lut = lutFromStops(PALETTES.viridis.stops); // fill gaps (no 2016 stop)
+    const lut = lutFromStops(PALETTES.viridis.stops); // fill any year the legend lacks
     for (const s of stops) {
-      const i = s.year - 1985;
-      if (i >= 0 && i < 39) { const [r, g, b] = hex(s.color); lut[i * 3] = r; lut[i * 3 + 1] = g; lut[i * 3 + 2] = b; }
+      const i = s.year - MIN_YEAR;
+      if (i >= 0 && i < N_YEARS) { const [r, g, b] = hex(s.color); lut[i * 3] = r; lut[i * 3 + 1] = g; lut[i * 3 + 2] = b; }
     }
     legendLuts.set(companionMeta.id, lut);
   }
 }
 export const yearColor = (companionId, year, palette) => {
   const lut = lutFor(companionId, palette);
-  const i = Math.max(0, Math.min(38, year - 1985)) * 3;
+  const i = Math.max(0, Math.min(N_YEARS - 1, year - MIN_YEAR)) * 3;
   return `rgb(${lut[i]},${lut[i + 1]},${lut[i + 2]})`;
 };
-// CSS gradient for a companion's ramp in the given palette (39 sampled steps
+// CSS gradient for a companion's ramp in the given palette (one step per year
 // would be overkill; 11 reads identically)
 export function rampGradient(companionId, palette) {
   const cols = [];
-  for (let i = 0; i <= 10; i++) cols.push(yearColor(companionId, 1985 + Math.round(i * 3.8), palette));
+  for (let i = 0; i <= 10; i++) cols.push(yearColor(companionId, MIN_YEAR + Math.round(i * (N_YEARS - 1) / 10), palette));
   return `linear-gradient(90deg,${cols.join(',')})`;
 }
 
@@ -194,7 +197,7 @@ export function ensureProtocol() {
       const r = s[i];
       const yr = r >= 5 ? r + 1980 : 2015;        // defensive: stray low codes read as 2015
       if (yr < lo || yr > hi) continue;
-      const li = Math.max(0, Math.min(38, yr - 1985)) * 3;
+      const li = Math.max(0, Math.min(N_YEARS - 1, yr - MIN_YEAR)) * 3;
       d[i] = lut[li]; d[i + 1] = lut[li + 1]; d[i + 2] = lut[li + 2]; d[i + 3] = 255;
     }
     const cv = new OffscreenCanvas(out.width, out.height);

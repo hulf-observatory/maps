@@ -1,13 +1,13 @@
 // Year range filter + play for the built-up layer. One control above Edit style
 // on the workbench card and preview: the ramp gradient IS the legend, with two
-// handles on it (lo and hi, 1985-2023) — cells with lo <= first-built-year <= hi
+// handles on it (lo and hi, 1985-2026) — cells with lo <= first-built-year <= hi
 // show. It drives a second raster layer fed by the "yearfilter" protocol (see
 // js/encoded.js): tiles are decoded once and only re-coloured on range or
 // palette changes. At the full range (the default) the original display layer
 // shows, for full fidelity.
 import { ensureProtocol, registerYearLayer, yearColor, rampGradient } from './encoded.js';
 
-const MIN_YEAR = 1985, MAX_YEAR = 2023, TICK_MS = 350, DEBOUNCE_MS = 80;
+const MIN_YEAR = 1985, MAX_YEAR = 2026, TICK_MS = 350, DEBOUNCE_MS = 80;
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -31,7 +31,7 @@ const srcId = (entry) => entry.srcId + '-year';
 const layerId = (entry) => entry.key + ':year';
 const protoUrl = (companion, ys, palette) => `yearfilter://${companion.id}/${ys.lo}-${ys.hi}/${palette || 'viridis'}/{z}/{x}/{y}`;
 const fullRange = (ys) => ys.lo === MIN_YEAR && ys.hi === MAX_YEAR;
-export const rangeLabel = (ys) => (fullRange(ys) ? 'Built by 2023' : ys.lo === MIN_YEAR ? 'Built by ' + ys.hi : `Built ${ys.lo}–${ys.hi}`);
+export const rangeLabel = (ys) => (fullRange(ys) ? 'Built by ' + MAX_YEAR : ys.lo === MIN_YEAR ? 'Built by ' + ys.hi : `Built ${ys.lo}–${ys.hi}`);
 
 function ensureYearLayer(map, entry, companion) {
   const id = layerId(entry), sid = srcId(entry);
@@ -88,7 +88,7 @@ export function stopYearPlay(entry) {
 
 // The single control: readout ("Built 1992-2015" / "Built by 2015"), the ramp
 // gradient with two keyboard-accessible handles on it, and the play button
-// (hi sweeps from lo to 2023).
+// (hi sweeps from lo to 2026).
 // onChange (optional) runs after every range move, e.g. so the swipe compare
 // map can follow the year filter.
 export function yearControl(map, entry, companion, legendPromise, onChange) {
@@ -128,7 +128,7 @@ export function yearControl(map, entry, companion, legendPromise, onChange) {
 
   const range = h('div', { class: 'yr-range', 'data-year-slider': '1' }, grad, loInp, hiInp);
 
-  const btn = h('button', { type: 'button', class: 'yr-play', 'aria-label': 'Play years', title: 'Sweep from the first year to 2023' }, ys.playing ? '⏸' : '▶');
+  const btn = h('button', { type: 'button', class: 'yr-play', 'aria-label': 'Play years', title: 'Sweep from the first year to ' + MAX_YEAR }, ys.playing ? '⏸' : '▶');
   const onKey = (e) => { if (e.key === 'Escape') stop(); };
   function stop() {
     stopYearPlay(entry);

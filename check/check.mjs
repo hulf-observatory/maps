@@ -445,7 +445,7 @@ if (layers.some((l) => l.id === 'builtup_first_year') && (catalog.layers || []).
     if (!(made3 > made2)) problems.push('palette switch produced no new yearfilter tiles');
     if (!gradAfter || gradAfter === gradBefore) problems.push('palette switch did not change the ramp gradient');
     else console.log('palette: magma re-coloured tiles and ramp');
-    // play sweeps hi from lo to 2023 (~350 ms a step), Esc stops it. Steps can lag while
+    // play sweeps hi from lo to 2026 (~350 ms a step), Esc stops it. Steps can lag while
     // raster tiles arrive from the Worker (~0.7 s each), so only require that it advanced.
     await evaluate('document.querySelector(".yr-play").click()');
     await sleep(2000);
