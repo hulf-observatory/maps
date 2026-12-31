@@ -203,7 +203,14 @@ export function applySettings(map, entry) {
     setP(map, key + ':line', 'line-opacity', o);
   } else if (k === 'line') {
     setP(map, key + ':line', 'line-color', ce);
-    setP(map, key + ':line', 'line-width', ['interpolate', ['linear'], ['zoom'], 9, st.lineWidth * 0.7, 16, st.lineWidth * 1.8]);
+    // style.width_by (layers.yaml): {field, stops: [[value, times], ...]} draws a line thicker the larger its
+    // value, e.g. a stream by the area it drains; `times` multiplies the layer's own line width
+    const wb = s(meta).width_by;
+    const times = wb && wb.field && Array.isArray(wb.stops) && wb.stops.length > 1
+      ? ['interpolate', ['linear'], ['coalesce', ['to-number', ['get', wb.field]], 0], ...wb.stops.flat()]
+      : 1;
+    setP(map, key + ':line', 'line-width', ['interpolate', ['linear'], ['zoom'],
+      9, ['*', st.lineWidth * 0.7, times], 16, ['*', st.lineWidth * 1.8, times]]);
     // style.hide_above_zoom (layers.yaml): a line the basemap also draws (highways, rail) fades out from one
     // zoom level below it to one above, then stops drawing, so it does not sit on the basemap's own roads
     const hz = Number(s(meta).hide_above_zoom);
