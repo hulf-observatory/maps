@@ -25,3 +25,7 @@ export const dataUrl = (p) => new URL(String(p), DATA_BASE).href;
 // Download links (GeoParquet / PMTiles) in a layer's Details. Off for now; the catalogue
 // still carries the `download` fields, so switching this on brings them back.
 export const SHOW_DOWNLOADS = false;
+
+// The Download / Request button on a layer: it opens the data site's form (data/request/?layer=<id>), which
+// emails a link. Which of the two a layer gets is in the data site's sources.json ("acts").
+export const SHOW_REQUESTS = true;

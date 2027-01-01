@@ -10,7 +10,7 @@ import { yearControl, syncYearLayer } from './yearslider.js';
 import { initHeightHover } from './hoverheight.js';
 import { initSwipe } from './swipe.js';
 import { createPlaceSearch } from './place-search.js';
-import { DATA_BASE, dataUrl, SHOW_DOWNLOADS } from './config.js';
+import { DATA_BASE, dataUrl, SHOW_DOWNLOADS, SHOW_REQUESTS } from './config.js';
 
 let START = { center: [78.47, 17.40], zoom: 9.8 };
 const LIMIT = [77.1, 15.7, 81.5, 20.05];
@@ -100,6 +100,9 @@ async function loadCatalog() {
   c.groups = Array.isArray(c.groups) ? c.groups : [];
   c.layers = (Array.isArray(c.layers) ? c.layers : []).filter((l) => l && l.id && (l.tile_url || l.pmtiles_url || l.kind));
   state.catalog = c;
+  // which layers can be downloaded or asked for; the map does not wait for this
+  if (SHOW_REQUESTS) fetch(dataUrl('sources.json')).then((r) => (r.ok ? r.json() : null))
+    .then((s) => { if (s && s.acts) { state.acts = s.acts; if (state.preview) renderPreview(); } }).catch(() => {});
   // byId keeps every layer (encoded data companions included, for the year slider
   // and hover readout); the library only ever lists display !== false layers.
   state.byId = new Map(c.layers.map((l) => [l.id, l]));
@@ -831,10 +834,14 @@ function renderPreview() {
   const styleBtn = h('button', { type: 'button', class: 'btn-edit' + (pv.editing ? ' active' : ''),
     onclick: () => { pv.editing = !pv.editing; if (pv.editing) pv.showDetails = false; renderPreview(); } },
     pv.editing ? 'Hide style' : 'Edit style');
+  const act = state.acts && state.acts[m.id];
+  const askBtn = act === 'download' || act === 'request'
+    ? h('a', { class: 'btn-edit', href: dataUrl('request/?layer=' + encodeURIComponent(m.id)), target: '_blank', rel: 'noopener' },
+      act === 'download' ? 'Download' : 'Request') : null;
   // note: body.append(null) would literally print "null", so drop empties first
   body.append(...[
     h('div', { class: 'pv-title' }, swatch(m, pv.settings), h('h2', {}, m.title || m.id)),
-    h('div', { class: 'pv-acts' }, addBtn, detailsBtn, styleBtn),
+    h('div', { class: 'pv-acts' }, ...[addBtn, detailsBtn, styleBtn, askBtn].filter(Boolean)),
     pv.error ? h('div', { class: 'card-err', style: 'margin:10px 14px 0' }, pv.error) : null,
     pv.showDetails ? h('div', { class: 'pv-meta' }, m.description ? h('p', { class: 'pv-desc' }, m.description) : null,
       h('div', { class: 'tiles' }, tiles.map(([v, k]) => h('div', { class: 'tile' }, h('span', { class: 'tv', title: v }, v), h('span', { class: 'tk' }, k)))), dl) : null,
