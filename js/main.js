@@ -373,7 +373,7 @@ function cardInfo(entry) {
   } else if (m.legend_image) {
     box.append(legendImage(m));
   } else if (m.legend) {
-    const slot = h('div', { class: 'legend-slot' }, h('div', { class: 'note' }, 'Loading key…'));
+    const slot = h('div', { class: 'legend-slot' }, h('div', { class: 'note' }, 'Loading legend…'));
     box.append(slot);
     bakedLegend(m).then((def) => {
       const rows = legendRows(def);
@@ -598,7 +598,7 @@ function card(entry, i) {
       h('button', { type: 'button', class: 'iconbtn', title: 'Remove', 'aria-label': 'Remove', onclick: () => removeFromBench(entry) }, '×'),
       // a plain word says what the button does; the chevron read as "expand", not "edit"
       h('button', { type: 'button', class: 'txtbtn fold', 'aria-expanded': String(!!entry.open),
-        title: entry.open ? 'Close' : 'Show key and style options',
+        title: entry.open ? 'Close' : 'Show legend and style',
         onclick: () => { entry.open = !entry.open; if (!entry.open) entry.editing = false; renderBench(); } },
         entry.open ? 'Close' : 'Edit')),
     entry.error ? h('div', { class: 'card-err' }, entry.error) : null,
@@ -774,7 +774,7 @@ function previewFacts(pv) {
   } else if (m.legend_image) {
     box.append(legendImage(m));
   } else if (m.legend) {
-    const slot = h('div', { class: 'legend-slot' }, h('div', { class: 'note' }, 'Loading key…'));
+    const slot = h('div', { class: 'legend-slot' }, h('div', { class: 'note' }, 'Loading legend…'));
     box.append(slot);
     bakedLegend(m).then((def) => {
       const rows = legendRows(def);

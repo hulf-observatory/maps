@@ -30,7 +30,7 @@ function desktopSteps(deps) {
       target: () => $('#crumb') },
     { title: 'Toolbar', text: 'Basemaps, measuring and zoom.',
       target: () => $('#toolbar') },
-    { title: 'Sources', text: 'Sources and attribution for everything on the map.',
+    { title: 'Source', text: 'The source of everything on the map.',
       target: () => $('#sources-btn') },
   ];
 }
@@ -47,7 +47,7 @@ function phoneSteps(deps) {
       target: () => $('#bench .rail-label') },
     { title: 'Toolbar', text: 'Basemaps, measuring and zoom.',
       target: () => $('#toolbar') },
-    { title: 'Sources', text: 'Sources and attribution for everything on the map.',
+    { title: 'Source', text: 'The source of everything on the map.',
       target: () => $('#sources-btn') },
   ];
 }
