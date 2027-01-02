@@ -177,7 +177,7 @@ function renderLibrary() {
       } }, h('span', { class: 'caret' }, '▼'), g.title || g.id, h('span', { class: 'n' }, layers.length)),
       items));
   }
-  if (!shown) list.append(h('div', { class: 'lib-note' }, state.catalog.layers.length ? 'No layers match.' : 'No layers published yet. They appear here as the bake finishes them.'));
+  if (!shown) list.append(h('div', { class: 'lib-note' }, state.catalog.layers.length ? 'No layers match.' : 'No layers to show yet.'));
   const all = groupsWithLayers();
   $('#lib-collapse-all').textContent = all.every((g) => state.closedGroups.has(g.id)) ? 'Expand all' : 'Collapse all';
 }
@@ -676,7 +676,9 @@ async function addToBench(id, settings, { quiet } = {}) {
   const meta = state.byId.get(id);
   if (!meta || state.bench.some((e) => e.meta.id === id)) return;
   const entry = makeEntry(meta, 'b:' + id, settings);
-  entry.open = false; // bench cards start folded: title + one-line summary
+  // bench cards start folded (title + one-line summary), except a layer with years:
+  // its year slider and colour key are the point of the layer, so they show at once
+  entry.open = !!yearCompanion(meta);
   state.bench.splice(insertIndex(meta), 0, entry);
   if (state.preview) entry.suspended = true;
   await mount(entry);
@@ -1084,11 +1086,14 @@ function syncUrl() {
 function status(t) { $('#status').textContent = t || ''; }
 
 async function boot() {
+  let loadFailed = false;
   try { await loadCatalog(); }
-  catch (err) { status('Could not load the layer list'); console.warn(err); }
+  catch (err) { loadFailed = true; console.warn(err); }
   const failed = (state.catalog.failed || []).length;
-  status(`${displayable().length} layers`);
+  status(loadFailed ? 'Could not load the layers' : `${displayable().length} layers`);
   renderLibrary(); renderBench(); renderBasemapMenu();
+  if (loadFailed) $('#lib-list').replaceChildren(h('div', { class: 'lib-note' }, 'The list of layers did not load. Check your connection and ',
+    h('a', { href: location.href }, 'try again'), '.'));
   await mapLoaded;
   setBasemap(map, state.basemap);
   let want = (params.get('layers') || '').split(',').map((x) => x.trim()).filter((x) => state.byId.has(x));

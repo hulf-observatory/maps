@@ -27,6 +27,9 @@ b, strong { font-weight: 700; }
 .obs-appmenu-card[hidden] { display: none; }
 .obs-appmenu-card a { padding: 10px 12px; border-radius: var(--r-ctl); font-size: 15px; color: var(--text-2); text-decoration: none; }
 .obs-appmenu-card a:hover { background: var(--surface-2); color: var(--ink); }
+.obs-appmenu-card a.sub { padding: 7px 12px 7px 26px; font-size: 14px; }
+.obs-appmenu-card a[aria-current] { color: var(--ink); font-weight: 900; }
+.brand-h { margin: 0; font: inherit; display: contents; }
 .obs-appmenu-card .lab { padding: 8px 12px 4px; font: 900 11px/1.2 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .obs-burger-i { display: inline-block; width: 16px; height: 1.5px; background: currentColor; box-shadow: 0 -5px 0 currentColor, 0 5px 0 currentColor; vertical-align: middle; }
 
