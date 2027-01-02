@@ -14,7 +14,7 @@
 // Fails (exit 1) on: console errors, uncaught exceptions, failed or >=400 requests,
 // requests to hosts other than own origin, the data base (hyderabad.urbanobservatory.in/data),
 // the tiles Worker (hyd-tiles.hulf-observatory.workers.dev), *.arcgisonline.com
-// (basemaps), photon.komoot.io (place search) and github.com /
+// (basemaps), photon.komoot.io (place search), api.urbanobservatory.in (visit counter) and github.com /
 // objects.githubusercontent.com (download redirects), or a layer card showing an error.
 // Photon is a public service: if it is unreachable from this machine, its failed
 // requests are not counted and the place-search step checks the "unavailable" line.
@@ -85,7 +85,7 @@ const evaluate = async (expr) => {
 const problems = [];
 const origin = new URL(BASE).origin;
 // open-data-scheme.md "Allowed external hosts in the headless check"
-const HOSTS = new Set(['hyderabad.urbanobservatory.in', 'hulf-observatory.github.io', 'hyd-tiles.hulf-observatory.workers.dev', 'tiles.urbanobservatory.in', 'data.source.coop', 'photon.komoot.io',
+const HOSTS = new Set(['hyderabad.urbanobservatory.in', 'hulf-observatory.github.io', 'hyd-tiles.hulf-observatory.workers.dev', 'tiles.urbanobservatory.in', 'data.source.coop', 'photon.komoot.io', 'api.urbanobservatory.in',
   'github.com', 'objects.githubusercontent.com', new URL(DATA_ABS).hostname]);
 const allowed = (u) => {
   if (u.startsWith('data:') || u.startsWith('blob:') || u === 'about:blank') return true;
