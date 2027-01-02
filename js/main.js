@@ -715,6 +715,9 @@ async function addToBench(id, settings, { quiet } = {}) {
   state.bench.splice(insertIndex(meta), 0, entry);
   if (state.preview) entry.suspended = true;
   await mount(entry);
+  // unticked (or cleared) while it was still loading: take off the map what the load has just put there,
+  // or the layer could not be added again ("Source already exists")
+  if (!state.bench.includes(entry)) { try { removeEntry(map, entry); } catch { /* nothing was drawn */ } return; }
   safeApply(entry);
   applyOrder();
   renderBench(); renderLibrary(); updateSources(); syncUrl();
@@ -941,7 +944,8 @@ function setCol(col, rail) {
 document.querySelectorAll('.rail-toggle').forEach((b) => b.addEventListener('click', () => setCol(b.dataset.col, true)));
 document.querySelectorAll('.rail-label').forEach((b) => b.addEventListener('click', () => setCol(b.dataset.col, false)));
 // "Add or explore more layers": shown under the layers on the map while the list is folded away
-$('#bench-more').addEventListener('click', () => { setCol('library', false); if (!phone()) $('#lib-search').focus({ preventScroll: true }); });
+// (?. : a browser may still hold the page from before this button existed)
+$('#bench-more')?.addEventListener('click', () => { setCol('library', false); if (!phone()) $('#lib-search').focus({ preventScroll: true }); });
 window.addEventListener('resize', () => syncMapPadding(0));
 initMobile({ setCol, syncMapPadding });
 
