@@ -484,7 +484,7 @@ body.embed #topbar, body.embed #library, body.embed #tb-search-grp { display: no
   padding: 4px 10px; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; white-space: nowrap; will-change: transform; }
 
 /* ---- guided tour --------------------------------------------------------- */
-#btn-tour { width: 32px; padding: 0; border-radius: 50%; font-weight: 600; }
+#btn-tour { font-weight: 700; }
 .tour-mask { position: fixed; inset: 0; z-index: 200; overflow: hidden; }
 .tour-hole { position: absolute; border-radius: var(--r-card); transition: all .25s ease;
   /* the cut-out: the hole's huge outer shadow paints the dim everywhere around
@@ -503,6 +503,25 @@ body.embed #topbar, body.embed #library, body.embed #tb-search-grp { display: no
 /* =========================== PHONE (≤768px) ===========================
    Bottom-sheet pattern, behaviour in js/mobile.js. Everything phone-only
    lives in this block so the desktop layout stays pixel-identical. */
+/* ---- Add layers / On the map (2 Jan 2027) ---------------------------------
+   The list has a tick box per layer; a layer on the map shows its legend always, and More opens its style.
+   Hide is the one button in a column head that must be found, so it is outlined. */
+.lyr .tick { flex: 0 0 auto; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--border-2); border-radius: 3px; background: #fff; }
+.lyr:hover .tick { border-color: var(--ink); }
+.lyr.on .tick { border-color: var(--ink); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.2l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.lyr.on .t { color: var(--text-2); }
+.hidebtn { flex: 0 0 auto; height: 28px; padding: 0 10px; margin-left: 4px; border: 1.5px solid var(--ink); border-radius: var(--r-ctl); background: var(--surface-2);
+  color: var(--ink); font: 700 var(--fs-meta)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+.hidebtn:hover { background: var(--ink); color: #fff; }
+.card-legend { padding: 0 12px 10px 44px; }
+.card-legend:empty, .card.off .card-legend { display: none; }
+.card-legend .card-info:empty { display: none; }
+.more-acts { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.more-acts .btn-edit { margin-top: 0; }
+.empty strong { display: block; color: var(--ink); font-weight: 700; margin-bottom: 2px; }
+#bench-more { flex: 0 0 auto; margin: 10px 12px 12px; font-weight: 700; }
+#app:not(.lib-rail) #bench-more { display: none; }
+
 @media (max-width: 768px) {
   /* top bar: 44px targets */
   #topbar { padding: 0 12px; gap: 10px; }
@@ -520,7 +539,7 @@ body.embed #topbar, body.embed #library, body.embed #tb-search-grp { display: no
   #library { top: var(--topbar-h); border-radius: 0; } /* full-screen library sheet */
   #bench { height: var(--sheet-h, 160px); transition: height .22s ease; }
   #bench:has(.sheet-grab:active) { transition: none; }
-  .col .rail-toggle { width: 44px; height: 44px; font-size: 18px; }
+  .col .rail-toggle { width: auto; height: 40px; padding: 0 14px; font-size: 14px; margin-right: 8px; }
   .col-head { padding-right: 4px; }
 
   /* collapsed column = a pill along the bottom edge */

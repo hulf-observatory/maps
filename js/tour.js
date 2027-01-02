@@ -2,7 +2,7 @@
 // css/style.css under "tour"). A dim mask with a soft-edged rounded cut-out sits
 // over everything except the highlighted element; a white card beside it carries
 // the step. Esc or clicking the dim closes. Lazy-loaded from main.js: on a first
-// load (and from the ? top-bar button); closing it lasts for that page view only.
+// from the Guide button in the top bar; closing it lasts until it is opened again.
 import { phone } from './mobile.js';
 
 const $ = (s) => document.querySelector(s);
@@ -10,25 +10,23 @@ const $ = (s) => document.querySelector(s);
 // Desktop steps. target() returns the element to highlight (null = skip step).
 // setup()/teardown() put the app into / out of the state the step talks about.
 function desktopSteps(deps) {
-  const { state, startPreview, endPreview, renderBench } = deps;
+  const { state, renderBench, setCol } = deps;
   return [
-    { title: 'Library', text: 'Every layer we publish, grouped by theme. Click one to preview it on the map.',
+    { title: 'Add layers', text: 'Every layer we publish, grouped by theme. Tick one to put it on the map; untick to take it off.',
+      setup: () => setCol('library', false),
       target: () => $('#library') },
-    { title: 'Preview', text: 'See a layer on its own before adding it. Details and Edit style live here.',
-      setup: async () => { if (state.byId.has('corporations_2026')) { await startPreview('corporations_2026'); await new Promise((r) => setTimeout(r, 300)); } },
-      target: () => (state.preview ? $('#preview-view') : null) },
-    { title: 'Add to workbench', text: 'Adds the layer to your map, with the settings you chose.',
-      target: () => (state.preview ? $('#pv-add') : null),
-      teardown: () => { if (state.preview) endPreview(); } },
-    { title: 'Workbench', text: 'The layers on your map, drawn top to bottom. Drag to reorder, the eye to hide, × to remove.',
+    { title: 'On the map', text: 'The layers on your map, each with its legend. Drag to reorder, the eye to hide, × to remove.',
+      setup: () => setCol('bench', false),
       target: () => $('#bench-view') },
-    { title: 'Edit style', text: 'Colours, opacity, colour-by and labels, when you want them.',
+    { title: 'More', text: 'Opacity, colours, colour-by and labels. Details says what the layer is and where it is from.',
       setup: () => { const e = state.bench[0]; if (e) { e.open = true; renderBench(); } },
-      target: () => (state.bench.length ? $('#bench-list .card .btn-edit') || $('#bench-list .card') : null),
+      target: () => (state.bench.length ? $('#bench-list .card') : null),
       teardown: () => { const e = state.bench[0]; if (e) { e.open = false; renderBench(); } } },
+    { title: 'Hide', text: 'Hide either column to see more of the map. Its label on the left edge brings it back.',
+      target: () => $('#library .hidebtn') },
     { title: 'Where you are', text: 'The breadcrumb follows the map centre. Click a name to zoom there, the arrow for that level’s list.',
       target: () => $('#crumb') },
-    { title: 'Toolbar', text: 'Basemaps, measuring and zoom.',
+    { title: 'Toolbar', text: 'Search a place, basemaps, measuring and zoom.',
       target: () => $('#toolbar') },
     { title: 'Source', text: 'The source of everything on the map.',
       target: () => $('#sources-btn') },
@@ -40,12 +38,12 @@ function desktopSteps(deps) {
 function phoneSteps(deps) {
   const { setCol } = deps;
   return [
-    { title: 'Library', text: 'Every layer we publish. Tap the pill, then tap a layer to preview it.',
+    { title: 'Add layers', text: 'Every layer we publish. Tap the pill, then tap a layer to put it on the map.',
       setup: () => { setCol('library', true); setCol('bench', true); },
       target: () => $('#library .rail-label') },
-    { title: 'Workbench', text: 'The layers on your map. Drag the sheet up for their cards and styles.',
+    { title: 'On the map', text: 'The layers on your map. Drag the sheet up for their legends and styles.',
       target: () => $('#bench .rail-label') },
-    { title: 'Toolbar', text: 'Basemaps, measuring and zoom.',
+    { title: 'Toolbar', text: 'Search a place, basemaps, measuring and zoom.',
       target: () => $('#toolbar') },
     { title: 'Source', text: 'The source of everything on the map.',
       target: () => $('#sources-btn') },

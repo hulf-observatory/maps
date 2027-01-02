@@ -83,7 +83,7 @@ export function computeClasses(map, entry) {
   const fld = (meta.fields || []).find((x) => x.name === f) || { name: f };
   const pal = s(meta).palette;
   if (pal && pal.field === f && pal.values && Object.keys(pal.values).length) {
-    return { type: 'cat', palette: true, items: Object.entries(pal.values).map(([value, color]) => ({ value, color })), other: true };
+    return { type: 'cat', palette: true, items: Object.entries(pal.values).map(([value, color]) => ({ value, color })), other: pal.other !== false };
   }
   let feats = [];
   try { feats = map.querySourceFeatures(entry.srcId, meta.source_layer ? { sourceLayer: meta.source_layer } : {}); } catch { /* ignore */ }
@@ -198,7 +198,8 @@ export function applySettings(map, entry) {
     setP(map, key + ':fill', 'fill-opacity', st.fillOn ? st.fillOpacity * o : 0);
     // a baked palette colours the outline per category too; a user "colour by"
     // over a fill keeps the base outline colour so classes stay readable
-    setP(map, key + ':line', 'line-color', st.fillOn && entry.classes && !entry.classes.palette ? st.color : ce);
+    // style.outline: one outline colour whatever the fill shows (the wards coloured by corporation)
+    setP(map, key + ':line', 'line-color', (st.fillOn && st.colorBy && s(meta).outline) || (st.fillOn && entry.classes && !entry.classes.palette ? st.color : ce));
     setP(map, key + ':line', 'line-width', st.lineWidth);
     setP(map, key + ':line', 'line-opacity', o);
   } else if (k === 'line') {

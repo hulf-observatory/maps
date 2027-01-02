@@ -106,6 +106,29 @@ async function loadCatalog() {
   // byId keeps every layer (encoded data companions included, for the year slider
   // and hover readout); the library only ever lists display !== false layers.
   state.byId = new Map(c.layers.map((l) => [l.id, l]));
+  startWards();
+}
+// The page opens on the 300 wards, each filled in its corporation's colour (Teja, 2 Jan 2027). The colours are the
+// corporations layer's own; the wards spell GHMC without "(GHMC)", so names are matched on their start. Done here,
+// not in the catalogue, so other readers of layers.json are not changed.
+const START_LAYER = 'ghmc_wards_2026';
+function startWards() {
+  const w = state.byId.get(START_LAYER), c = state.byId.get('corporations_2026');
+  const pal = c && c.style && c.style.palette;
+  if (!w || !pal || !pal.values || !(w.fields || []).some((f) => f.name === pal.field)) return;
+  const values = {};
+  for (const [name, color] of Object.entries(pal.values)) if (!/Cantonment/i.test(name)) values[name.replace(/\s*\([^)]*\)\s*$/, '')] = color;
+  w.style = { ...(w.style || {}), fill_opacity: 0.7, outline: '#8A8F98', palette: { field: pal.field, values, other: false } };
+}
+// what a fresh visit shows: the wards, or the catalogue's default layers if the wards are not in it
+const startIds = () => (state.byId.has(START_LAYER) ? [START_LAYER] : state.catalog.layers.filter((l) => l.default_visible).map((l) => l.id));
+// "Ward Boundary | CURE Region | 2026" reads as "Ward boundary (2026)"; the catalogue's own title stays in the data
+function plainTitle(l) {
+  const t = String(l.title || l.id), p = t.split('|').map((x) => x.trim());
+  if (p.length === 1) return t;
+  const yr = p.find((x, i) => i > 0 && /^\d{4}(-\d{4})?$/.test(x));
+  const extra = p.slice(1).filter((x) => x !== yr && !/CURE Region/i.test(x));
+  return p[0].replace(/\bBoundary\b/, 'boundary') + (extra.length ? ', ' + extra.join(', ') : '') + (yr ? ` (${yr})` : '');
 }
 const displayable = () => state.catalog.layers.filter((l) => l.display !== false);
 
@@ -138,16 +161,15 @@ function renderLibrary() {
   const onBench = new Set(state.bench.map((e) => e.meta.id));
   let shown = 0;
   for (const g of groupsWithLayers()) {
-    const layers = q ? g.layers.filter((l) => String(l.title || l.id).toLowerCase().includes(q)) : g.layers;
+    const layers = q ? g.layers.filter((l) => (String(l.title || l.id) + ' ' + plainTitle(l)).toLowerCase().includes(q)) : g.layers;
     if (!layers.length) continue;
     shown += layers.length;
     const closed = !q && state.closedGroups.has(g.id);
     const row = (l, showSub) => h('button', {
-      type: 'button', class: 'lyr' + (state.preview && state.preview.meta.id === l.id ? ' active' : ''), 'data-id': l.id,
-      title: l.title || l.id, onclick: () => startPreview(l.id),
-    }, swatch(l), h('span', { class: 't' }, l.title || l.id),
-    showSub && l.subgroup ? h('span', { class: 'sub' }, l.subgroup) : null,
-    onBench.has(l.id) ? h('span', { class: 'tag' }, 'on bench') : null);
+      type: 'button', class: 'lyr' + (onBench.has(l.id) ? ' on' : ''), 'data-id': l.id, role: 'checkbox', 'aria-checked': String(onBench.has(l.id)),
+      title: l.title || l.id, onclick: () => toggleLayer(l.id),
+    }, h('i', { class: 'tick', 'aria-hidden': 'true' }), swatch(l), h('span', { class: 't' }, plainTitle(l)),
+    showSub && l.subgroup ? h('span', { class: 'sub' }, l.subgroup) : null);   // the tick says it is on the map
     let items;
     if (q) {
       // search shows matches flat, with the subgroup named on the row
@@ -189,6 +211,20 @@ $('#lib-collapse-all').addEventListener('click', () => {
   else all.forEach((g) => state.closedGroups.add(g.id));
   renderLibrary();
 });
+
+// a tick in the list: the layer goes on the map (and the map moves to it if it is out of view), or comes off
+async function toggleLayer(id) {
+  const meta = state.byId.get(id);
+  if (!meta) return;
+  if (state.preview) endPreview(false);
+  const on = state.bench.find((e) => e.meta.id === id);
+  if (on) return removeFromBench(on);
+  await addToBench(id);
+  if (!phone()) setCol('bench', false);
+  const b = meta.bounds, v = map.getBounds();
+  const seen = Array.isArray(b) && b.length === 4 && b[0] < v.getEast() && b[2] > v.getWest() && b[1] < v.getNorth() && b[3] > v.getSouth();
+  if (!seen) fitTo(meta);
+}
 
 // ------------------------------------------------------------------ entries
 function makeEntry(meta, key, settings) {
@@ -386,12 +422,6 @@ function cardInfo(entry) {
     const k = styleKey(entry);
     if (k) box.append(k);
   }
-  // description and provenance are read in the preview's Details before adding;
-  // on the bench a card is just the key and the way into the controls
-  box.append(h('button', {
-    type: 'button', class: 'btn-edit',
-    onclick: () => { entry.editing = true; entry.open = true; renderBench(); },
-  }, 'Edit style'));
   return box;
 }
 
@@ -456,17 +486,21 @@ function controls(entry) {
         fields.map((f) => h('option', { value: f.name, selected: f.name === st.colorBy }, f.name)));
       sel.addEventListener('change', () => { st.colorBy = sel.value; refreshClasses(entry); upd({}, true); });
       out.push(h('label', { class: 'ctl' }, h('span', { class: 'ctl-row' }, 'Colour by'), sel));
-      if (st.colorBy) out.push(legendKey(entry));
+      if (st.colorBy && entry === state.preview) out.push(legendKey(entry));   // on the map the legend already sits above
       const lab = h('select', { 'aria-label': 'Label' }, h('option', { value: '' }, 'No labels'),
         fields.map((f) => h('option', { value: f.name, selected: f.name === st.labelField }, f.name)));
       lab.addEventListener('change', () => upd({ labelField: lab.value }, true));
       out.push(h('label', { class: 'ctl' }, h('span', { class: 'ctl-row' }, 'Label'), lab));
     }
   }
-  out.push(h('button', {
+  if (entry === state.preview) out.push(h('button', {
     type: 'button', class: 'btn-edit done',
-    onclick: () => { entry.editing = false; if (entry === state.preview) renderPreview(); else renderBench(); },
+    onclick: () => { entry.editing = false; renderPreview(); },
   }, 'Done'));
+  else out.push(h('div', { class: 'more-acts' },
+    // what the layer is, where it is from, and its Download or Request button
+    h('button', { type: 'button', class: 'btn-edit', onclick: () => startPreview(m.id, { details: true }) }, 'Details'),
+    h('button', { type: 'button', class: 'btn-edit done', onclick: () => { entry.editing = false; entry.open = false; renderBench(); } }, 'Done')));
   return out;
 }
 
@@ -593,20 +627,21 @@ function card(entry, i) {
       h('span', { class: 'grip', title: 'Drag to reorder', 'aria-hidden': 'true' }, '⋮⋮'),
       swatch(m, entry.settings),
       h('span', { class: 'card-name', onclick: () => { entry.open = !entry.open; if (!entry.open) entry.editing = false; renderBench(); } },
-        h('span', { class: 't', title: m.title || m.id }, m.title || m.id), h('span', { class: 'kind' }, kindLabel(m)), loadingChip(entry)),
+        h('span', { class: 't', title: m.title || m.id }, plainTitle(m)), h('span', { class: 'kind' }, kindLabel(m)), loadingChip(entry)),
       reset, eye, move,
       h('button', { type: 'button', class: 'iconbtn', title: 'Remove', 'aria-label': 'Remove', onclick: () => removeFromBench(entry) }, '×'),
       // a plain word says what the button does; the chevron read as "expand", not "edit"
       h('button', { type: 'button', class: 'txtbtn fold', 'aria-expanded': String(!!entry.open),
-        title: entry.open ? 'Close' : 'Show legend and style',
+        title: entry.open ? 'Close' : 'Style and details',
         onclick: () => { entry.open = !entry.open; if (!entry.open) entry.editing = false; renderBench(); } },
-        entry.open ? 'Close' : 'Edit')),
+        entry.open ? 'Less' : 'More')),
     entry.error ? h('div', { class: 'card-err' }, entry.error) : null,
     h('div', { class: 'card-sum' }, summary(entry)),
     // images get a second row: opacity (the control people reach for when stacking a sheet
     // over the basemap) and Swipe — kept out of the head so the layer name has room
     geomKind(m) === 'raster' ? rasterRow(entry) : null,
-    h('div', { class: 'card-body' }, entry.open ? (entry.editing ? controls(entry) : cardInfo(entry)) : null));
+    entry.error ? null : h('div', { class: 'card-legend' }, cardInfo(entry)),
+    h('div', { class: 'card-body' }, entry.open ? controls(entry) : null));
   entry.el = el;
   // drag to reorder
   // arm drag-to-reorder only from the card head (grip, name, empty space), never from controls
@@ -676,9 +711,7 @@ async function addToBench(id, settings, { quiet } = {}) {
   const meta = state.byId.get(id);
   if (!meta || state.bench.some((e) => e.meta.id === id)) return;
   const entry = makeEntry(meta, 'b:' + id, settings);
-  // bench cards start folded (title + one-line summary), except a layer with years:
-  // its year slider and colour key are the point of the layer, so they show at once
-  entry.open = !!yearCompanion(meta);
+  // a card always shows its legend (and a layer with years its slider); More opens the style controls
   state.bench.splice(insertIndex(meta), 0, entry);
   if (state.preview) entry.suspended = true;
   await mount(entry);
@@ -699,7 +732,8 @@ $('#bench-hide').addEventListener('click', () => { const hidden = state.bench.ev
 $('#bench-clear').addEventListener('click', () => { [...state.bench].forEach((e) => { try { removeEntry(map, e); } catch { /* ignore */ } }); state.bench = []; swipe.refresh(); renderBench(); renderLibrary(); updateSources(); syncUrl(); });
 
 // ------------------------------------------------------------------ preview
-async function startPreview(id) {
+// details: open with the description and source showing, and leave the map where it is (from a card's Details)
+async function startPreview(id, { details = false } = {}) {
   const meta = state.byId.get(id);
   if (!meta) return;
   if (state.preview && state.preview.meta.id === id) return;
@@ -707,7 +741,7 @@ async function startPreview(id) {
   endPreview(false);
   const onBench = state.bench.find((e) => e.meta.id === id);
   const entry = makeEntry(meta, 'p:' + id, onBench ? onBench.settings : null);
-  entry.open = true;
+  entry.open = true; entry.showDetails = details;
   state.preview = entry;
   state.bench.forEach((e) => { e.suspended = true; safeApply(e); });
   setCol('bench', false);
@@ -718,7 +752,7 @@ async function startPreview(id) {
   if (state.preview !== entry) { try { removeEntry(map, entry); } catch { /* ignore */ } return; }
   applyOrder();
   renderPreview(); updateSources();
-  fitTo(meta);
+  if (!details) fitTo(meta);
 }
 
 function fitTo(meta) {
@@ -828,7 +862,7 @@ function renderPreview() {
   // the eye lands on it. Description, stats, source and fields sit behind "Details";
   // the style controls behind "Edit style". One of the two can be open at a time.
   const addBtn = h('button', { type: 'button', class: 'btn-primary pv-add-inline', id: 'pv-add' },
-    on ? 'Update on workbench' : 'Add to workbench');
+    on ? 'Update on the map' : 'Add to the map');
   addBtn.addEventListener('click', addPreviewToBench);
   const detailsBtn = h('button', { type: 'button', class: 'btn-edit' + (pv.showDetails ? ' active' : '') ,
     onclick: () => { pv.showDetails = !pv.showDetails; if (pv.showDetails) pv.editing = false; renderPreview(); } },
@@ -842,7 +876,7 @@ function renderPreview() {
       act === 'download' ? 'Download' : 'Request') : null;
   // note: body.append(null) would literally print "null", so drop empties first
   body.append(...[
-    h('div', { class: 'pv-title' }, swatch(m, pv.settings), h('h2', {}, m.title || m.id)),
+    h('div', { class: 'pv-title' }, swatch(m, pv.settings), h('h2', {}, plainTitle(m))),
     h('div', { class: 'pv-acts' }, ...[addBtn, detailsBtn, styleBtn, askBtn].filter(Boolean)),
     pv.error ? h('div', { class: 'card-err', style: 'margin:10px 14px 0' }, pv.error) : null,
     pv.showDetails ? h('div', { class: 'pv-meta' }, m.description ? h('p', { class: 'pv-desc' }, m.description) : null,
@@ -906,6 +940,8 @@ function setCol(col, rail) {
 }
 document.querySelectorAll('.rail-toggle').forEach((b) => b.addEventListener('click', () => setCol(b.dataset.col, true)));
 document.querySelectorAll('.rail-label').forEach((b) => b.addEventListener('click', () => setCol(b.dataset.col, false)));
+// "Add or explore more layers": shown under the layers on the map while the list is folded away
+$('#bench-more').addEventListener('click', () => { setCol('library', false); if (!phone()) $('#lib-search').focus({ preventScroll: true }); });
 window.addEventListener('resize', () => syncMapPadding(0));
 initMobile({ setCol, syncMapPadding });
 
@@ -1041,7 +1077,7 @@ $('#brandHome').addEventListener('click', home);
 // ↻ Reset = back to the original first-visit page: default layers with default
 // styles (folded), default basemap, cleared search, start view, clean URL, and
 // the walkthrough tour again. ⌂ Home stays camera-only.
-const defaultIds = () => state.catalog.layers.filter((l) => l.default_visible).map((l) => l.id);
+const defaultIds = () => startIds();
 function benchIsDefault() {
   const def = defaultIds().sort();
   const cur = state.bench.map((e) => e.meta.id).sort();
@@ -1056,7 +1092,6 @@ async function doReset() {
   setCol('library', false); setCol('bench', false);
   for (const id of defaultIds()) await addToBench(id, null, { quiet: true });
   renderBench(); renderLibrary(); updateSources(); syncUrl(); home();
-  import('./tour.js').then((m) => m.startTour(tourDeps())).catch((err) => console.warn('tour', err));
 }
 const resetBtn = $('#btn-reset'), resetCard = $('#reset-card');
 function toggleResetCard(open) { resetCard.hidden = !open; resetBtn.setAttribute('aria-expanded', String(open)); }
@@ -1074,7 +1109,7 @@ function syncUrl() {
   const p = new URLSearchParams(location.search);
   const ids = state.bench.map((e) => e.meta.id);
   // the default first-visit bench keeps a clean URL (no ?layers=)
-  const def = state.catalog.layers.filter((l) => l.default_visible).map((l) => l.id).sort();
+  const def = startIds().sort();
   const sorted = [...ids].sort();
   const isDefault = def.length === sorted.length && def.every((d, i) => d === sorted[i]);
   if (ids.length && !isDefault) p.set('layers', ids.join(',')); else p.delete('layers');
@@ -1098,7 +1133,7 @@ async function boot() {
   setBasemap(map, state.basemap);
   let want = (params.get('layers') || '').split(',').map((x) => x.trim()).filter((x) => state.byId.has(x));
   // a fresh visit (no ?layers=) starts with the catalog's default layers on the bench
-  if (!want.length && !params.has('layers')) want = state.catalog.layers.filter((l) => l.default_visible).map((l) => l.id);
+  if (!want.length && !params.has('layers')) want = startIds();
   // preload in reverse so the URL order is kept (first id on top)
   for (const id of [...want].reverse()) {
     await addToBench(id, null, { quiet: true });
@@ -1120,21 +1155,13 @@ async function boot() {
 boot();
 
 // ------------------------------------------------------------------ tour
-// Lazy-loaded guided walkthrough (js/tour.js). Starts on every fresh page load
-// and refresh (skippable; never in ?embed=1 — shared ?layers= links do show
-// it), and any time from the ? button in the top bar. Skip/Esc/clicking the
-// dim closes it for that page view only. The headless check sets
-// window.__NO_TOUR (before page scripts run) to keep it out of other flows.
+// Lazy-loaded guided walkthrough (js/tour.js). It no longer starts by itself (2 Jan 2027): nothing covers the
+// map on arrival, and the Guide button in the top bar opens it. Skip/Esc/clicking the dim closes it.
 const tourDeps = () => ({ state, startPreview, endPreview, renderBench, setCol });
 function initTourTriggers() {
   const btn = $('#btn-tour');
   if (btn) btn.addEventListener('click', () => import('./tour.js').then((m) => m.startTour(tourDeps())).catch((err) => console.warn('tour', err)));
-  if (EMBED || window.__NO_TOUR) return;
-  setTimeout(() => {
-    if (window.__NO_TOUR) return;
-    import('./tour.js').then((m) => m.startTour(tourDeps(), { auto: true })).catch((err) => console.warn('tour', err));
-  }, 1000);
 }
 
 // expose a tiny API for the headless check
-window.__viewer = { state, map, addToBench, startPreview, endPreview, removeFromBench, renderBench, refreshClasses, safeApply, placeSearch, DATA_BASE };
+window.__viewer = { state, map, addToBench, toggleLayer, startPreview, endPreview, removeFromBench, renderBench, refreshClasses, safeApply, placeSearch, DATA_BASE };

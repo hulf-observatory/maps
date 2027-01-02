@@ -87,17 +87,11 @@ function install() {
   const mark = () => document.body.classList.toggle('sheet-open', phone() && !bench.classList.contains('rail'));
   new MutationObserver(mark).observe(bench, { attributes: true, attributeFilter: ['class'] });
   mark();
-  // tapping a layer in the full-screen library previews it in a peek sheet
+  // tapping a layer in the full-screen list adds it, and the list gives way to the map and a peek sheet
   document.getElementById('lib-list').addEventListener('click', (e) => {
     if (phone() && e.target.closest('.lyr')) setTimeout(() => openBench('peek'), 0);
   });
-  // ‹ Back from the preview returns to the full-screen library
-  document.getElementById('pv-back').addEventListener('click', () => {
-    if (!phone()) return;
-    deps.setCol('bench', true);
-    deps.setCol('library', false);
-    pad();
-  });
+  // ‹ Back from a layer's Details returns to the sheet of layers on the map (main.js shows it again)
 }
 
 export function initMobile(d) {

@@ -34,7 +34,7 @@
   <div class="spacer"></div>
   <div class="topact">
     <span id="status" class="status" aria-live="polite"></span>
-    <button type="button" id="btn-tour" title="Take the tour" aria-label="Take the tour">?</button>
+    <button type="button" id="btn-tour" class="btn-plain" title="A short guide to this page">Guide</button>
     <button type="button" id="btn-about" class="btn-plain" title="About" aria-expanded="false">About</button>
     <button type="button" id="btn-reset" title="Start again" aria-label="Start again" aria-expanded="false">↻</button>
     <div class="obs-appmenu">
@@ -65,51 +65,52 @@
   <div id="about-card" hidden>
     <h2>Layers</h2>
     <p>Maps from the Spatial Data Repository, the Hyderabad Urban Observatory's collection of spatial data for the HMDA region.</p>
-    <p>Pick a layer in the library to preview it. Add layers to the workbench to combine them, change their style and click features to read their attributes.</p>
+    <p>Tick a layer in the list to add it to the map. Each layer on the map shows its legend; More has its style and details. Click a feature on the map to read its attributes.</p>
     <p>The data is open: each layer's Details lists its source and licence.</p>
   </div>
 </header>
 
 <div id="app">
   <!-- LIBRARY -->
-  <section id="library" class="col" aria-label="Library">
+  <section id="library" class="col" aria-label="Add layers">
     <div class="col-head">
-      <span class="eyebrow">Library</span>
+      <span class="eyebrow">Add layers</span>
       <span class="col-acts">
         <button type="button" class="txtbtn" id="lib-collapse-all">Collapse all</button>
-        <button type="button" class="iconbtn rail-toggle" data-col="library" title="Hide library" aria-label="Hide library">‹</button>
+        <button type="button" class="hidebtn rail-toggle" data-col="library" title="Hide the list of layers" aria-label="Hide the list of layers">‹ Hide</button>
       </span>
     </div>
     <div class="lib-search"><label class="searchfield"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20 L16 16"></path></svg><input id="lib-search" type="search" placeholder="Search layers" autocomplete="off" aria-label="Search layers"></label></div>
     <div id="lib-list" class="col-body"></div>
-    <button type="button" class="rail-label" data-col="library" title="Show library">Library</button>
+    <button type="button" class="rail-label" data-col="library" title="Show the list of layers">Add layers</button>
   </section>
 
   <!-- WORKBENCH / PREVIEW -->
-  <section id="bench" class="col" aria-label="Workbench">
+  <section id="bench" class="col" aria-label="On the map">
     <div id="bench-view">
       <div class="col-head">
-        <span class="eyebrow">Workbench<span id="bench-count" class="count"></span></span>
+        <span class="eyebrow">On the map<span id="bench-count" class="count"></span></span>
         <span class="col-acts">
-          <button type="button" class="iconbtn rail-toggle" data-col="bench" title="Hide workbench" aria-label="Hide workbench">‹</button>
+          <button type="button" class="hidebtn rail-toggle" data-col="bench" title="Hide the layers on the map" aria-label="Hide the layers on the map">‹ Hide</button>
         </span>
       </div>
       <div class="bench-bulk">
-        <button type="button" class="txtbtn" id="bench-expand">Expand all</button>
+        <button type="button" class="txtbtn" id="bench-expand" hidden>Expand all</button>
         <button type="button" class="txtbtn" id="bench-hide">Hide all</button>
         <button type="button" class="txtbtn" id="bench-clear">Clear all</button>
       </div>
       <div id="bench-list" class="col-body"></div>
-      <div id="bench-empty" class="empty">Pick a layer in the library to preview it, then add it to the workbench.</div>
+      <div id="bench-empty" class="empty"><strong>Nothing on the map yet</strong>Tick a layer in the list to add it.</div>
+      <button type="button" class="btn-primary" id="bench-more">Add or explore more layers</button>
     </div>
     <div id="preview-view" hidden>
       <div class="col-head">
-        <span class="eyebrow">Preview</span>
+        <span class="eyebrow">Details</span>
         <span class="col-acts"><button type="button" class="txtbtn" id="pv-back">‹ Back</button></span>
       </div>
       <div id="pv-body" class="col-body"></div>
     </div>
-    <button type="button" class="rail-label" data-col="bench" title="Show workbench">Workbench <span class="count" id="rail-count"></span></button>
+    <button type="button" class="rail-label" data-col="bench" title="Show the layers on the map">On the map <span class="count" id="rail-count"></span></button>
   </section>
 
   <!-- MAP -->

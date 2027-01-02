@@ -270,12 +270,15 @@ await shot('01-library-map');
 // preview the polygon (or first) layer
 const pvLayer = chosen.find((l) => l.geom === 'polygon') || chosen[0];
 if (pvLayer) {
-  await clickSel(`.lyr[data-id="${pvLayer.id}"]`);
+  // a tick in the list puts the layer on the map (2 Jan 2027); its card's More > Details opens the details view
+  if (!(await evaluate(`window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(pvLayer.id)})`))) await clickSel(`.lyr[data-id="${pvLayer.id}"]`);
+  await waitFor(`window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(pvLayer.id)})`);
+  await evaluate(`window.__viewer.startPreview(${JSON.stringify(pvLayer.id)}, { details: true })`);
   await waitFor(`window.__viewer.state.preview && window.__viewer.state.preview.layerIds.length > 0`);
   await sleep(1200); await idle();
   await shot('02-preview');
   await clickSel('#pv-add');
-  await waitFor(`window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(pvLayer.id)})`);
+  await waitFor(`!window.__viewer.state.preview && window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(pvLayer.id)})`);
 }
 for (const l of chosen) await evaluate(`window.__viewer.addToBench(${JSON.stringify(l.id)})`);
 await evaluate('void window.__map.jumpTo({center:[78.47,17.385], zoom: 12.2})');
@@ -655,13 +658,11 @@ await shot('07-embed');
   if (extra.default_visible) console.log('  (reset: every layer is default_visible; the confirm card cannot be exercised)');
   else if (await evaluate('document.getElementById("reset-card").hidden')) problems.push('reset showed no confirm although the bench was not the default');
   if (!(await evaluate('document.getElementById("reset-card").hidden'))) await clickSel('#reset-confirm');
-  const defIds = layers.filter((l) => l.default_visible).map((l) => l.id).sort();
+  // a fresh visit shows the wards alone (main.js startIds), or the catalogue's defaults if the wards are not in it
+  const defIds = (layers.some((l) => l.id === 'ghmc_wards_2026') ? ['ghmc_wards_2026'] : layers.filter((l) => l.default_visible).map((l) => l.id)).sort();
   await waitFor(`JSON.stringify(window.__viewer.state.bench.map(e => e.meta.id).sort()) === ${JSON.stringify(JSON.stringify(defIds))}`);
   if (await evaluate('new URLSearchParams(location.search).has("layers")')) problems.push('reset left ?layers= in the URL');
-  await waitFor('!!document.querySelector(".tour-mask")', 8000);
-  console.log('reset: default bench restored, clean URL, tour restarted');
-  await evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
-  await sleep(300);
+  console.log('reset: default bench restored, clean URL');
 }
 
 // ------------------------------------------------- guided tour
@@ -669,12 +670,16 @@ await shot('07-embed');
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: tourGuard.identifier });
   await send('Page.navigate', { url: page() });
   await waitFor('document.body.dataset.ready === "1"');
+  // the guide no longer starts by itself: only the Guide button opens it
+  await sleep(2500);
+  if (await evaluate('!!document.querySelector(".tour-mask")')) problems.push('the guide started by itself on a fresh load');
+  await clickSel('#btn-tour');
   const auto = await (async () => { const t = Date.now(); while (Date.now() - t < 8000) {
     if (await evaluate('!!document.querySelector(".tour-mask")')) return true; await sleep(200); } return false; })();
-  if (!auto) problems.push('tour did not auto-start on a fresh load');
+  if (!auto) problems.push('the Guide button did not open the guide');
   else {
     await evaluate('document.querySelector(".tour-next").click()');
-    await sleep(1200); await idle();                          // step 2 opens a preview
+    await sleep(1200); await idle();
     await evaluate('document.querySelector(".tour-next").click()');
     await sleep(600);
     await shot('15-tour');
@@ -684,12 +689,9 @@ await shot('07-embed');
     await evaluate('document.querySelector(".tour-skip").click()');
     await sleep(400);
     if (await evaluate('!!document.querySelector(".tour-mask")')) problems.push('Skip tour did not close the tour');
-    // the tour returns on every reload (skip lasts for that page view only)
-    await send('Page.navigate', { url: page() });
-    await waitFor('document.body.dataset.ready === "1"');
-    const again = await (async () => { const t = Date.now(); while (Date.now() - t < 8000) {
-      if (await evaluate('!!document.querySelector(".tour-mask")')) return true; await sleep(200); } return false; })();
-    if (!again) problems.push('tour did not auto-start again on reload');
+    // Esc closes it too
+    await clickSel('#btn-tour');
+    await waitFor('!!document.querySelector(".tour-mask")', 8000);
     await evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
     await sleep(400);
     if (await evaluate('!!document.querySelector(".tour-mask")')) problems.push('Esc did not close the tour');
@@ -699,7 +701,7 @@ await shot('07-embed');
     await evaluate('document.querySelector(".tour-skip").click()');
     await sleep(400);
     if (await evaluate('!!document.querySelector(".tour-mask")')) problems.push('Skip did not close the restarted tour');
-    else console.log('tour: auto on every load, skip/Esc close, ? restarts');
+    else console.log('guide: opens from its button only, skip/Esc close');
   }
   // keep it suppressed again for the remaining flows (phone pass)
   tourGuard = await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_TOUR });
@@ -725,17 +727,17 @@ if (PHONE) {
   // tap a layer -> preview peek sheet
   if (chosen[0]) {
     const target = chosen.find((l) => l.geom === 'polygon') || chosen[0];
+    // a tap adds the layer; the list gives way to the map and a peek sheet
+    if (await evaluate(`window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(target.id)})`)) { await clickSel(`.lyr[data-id="${target.id}"]`); await sleep(500); await clickSel('#library .rail-label'); await sleep(500); }
     await clickSel(`.lyr[data-id="${target.id}"]`);
-    await waitFor('window.__viewer.state.preview && window.__viewer.state.preview.layerIds.length > 0');
+    await waitFor(`window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(target.id)} && e.layerIds.length > 0)`);
     await sleep(1200); await idle();
     const peek = await evaluate('(() => { const b = document.getElementById("bench"); const r = b.getBoundingClientRect(); return !b.classList.contains("rail") && r.height > 120 && r.height < 240 && document.getElementById("library").classList.contains("rail"); })()');
     if (!peek) problems.push('phone: preview did not open as a peek bottom sheet');
     const bpad = await evaluate('Math.round(window.__map.getPadding().bottom || 0)');
     if (!(bpad > 100 && bpad <= 200)) problems.push(`phone: map bottom padding is ${bpad}, expected the peek height`);
     await shot('11-phone-preview-peek');
-    // add to workbench, open the sheet at half height
-    await clickSel('#pv-add');
-    await waitFor(`window.__viewer.state.bench.some(e => e.meta.id === ${JSON.stringify(target.id)})`);
+    // open the sheet at half height
     await evaluate('window.__mobile.openBench("half")');
     await sleep(700); await idle();
     const half = await evaluate('(() => { const r = document.getElementById("bench").getBoundingClientRect(); return r.height > 320 && r.height < 520; })()');
